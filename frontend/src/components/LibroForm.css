@@ -39,6 +39,9 @@
   margin: 0;
   font-size: 1.6rem;
   color: #3D2B1F;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .close-btn {

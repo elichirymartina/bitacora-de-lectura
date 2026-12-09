@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { libroService } from '../api/libroService';
 import type { Libro, LibroFormPayload } from '../types/libro';
+import { LibroIcono } from './LibroIcono';
 import './LibroForm.css';
 
 interface LibroFormProps {
@@ -127,7 +128,10 @@ export const LibroForm = ({
     <div className="modal-overlay">
       <div className="modal-content">
         <div className="modal-header">
-          <h2>{tituloModal}</h2>
+          <h2>
+            <LibroIcono variante={esEdicion ? 'apilados' : 'abierto'} size={26} />
+            <span>{tituloModal}</span>
+          </h2>
           <button type="button" className="close-btn" onClick={onClose}>
             ×
           </button>
