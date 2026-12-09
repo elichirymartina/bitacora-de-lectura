@@ -1,11 +1,39 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { libroService } from './api/libroService';
 import type { Libro } from './types/libro';
 import { LibroForm } from './components/LibroForm';
 import { FiltroDesplegable } from './components/FiltroDesplegable';
 import { LibroIcono } from './components/LibroIcono';
-import { FORMATOS_DISPONIBLES, filtrarLibros } from './utils/filtrarLibros';
+import { FORMATOS_DISPONIBLES, extraerAnio, filtrarLibros, ordenarLibros } from './utils/filtrarLibros';
 import './App.css';
+
+const LIBROS_POR_PAGINA = 12;
+
+function obtenerItemsPaginacion(paginaActual: number, totalPaginas: number): (number | 'ellipsis-izq' | 'ellipsis-der')[] {
+  if (totalPaginas <= 7) {
+    return Array.from({ length: totalPaginas }, (_, index) => index + 1);
+  }
+
+  const items: (number | 'ellipsis-izq' | 'ellipsis-der')[] = [1];
+
+  if (paginaActual > 3) {
+    items.push('ellipsis-izq');
+  }
+
+  const inicio = Math.max(2, paginaActual - 1);
+  const fin = Math.min(totalPaginas - 1, paginaActual + 1);
+
+  for (let i = inicio; i <= fin; i++) {
+    items.push(i);
+  }
+
+  if (paginaActual < totalPaginas - 2) {
+    items.push('ellipsis-der');
+  }
+
+  items.push(totalPaginas);
+  return items;
+}
 
 function App() {
   const [libros, setLibros] = useState<Libro[]>([]);
@@ -18,12 +46,26 @@ function App() {
   const [generosSeleccionados, setGenerosSeleccionados] = useState<string[]>([]);
   const [formatosSeleccionados, setFormatosSeleccionados] = useState<Libro['formato'][]>([]);
   const [desplegableAbierto, setDesplegableAbierto] = useState<'genero' | 'formato' | null>(null);
+  const [paginaActual, setPaginaActual] = useState<number>(1);
+  const anioActualSistema = new Date().getFullYear();
+  const [anioSeleccionado, setAnioSeleccionado] = useState<number>(anioActualSistema);
+
+  const listadoRef = useRef<HTMLElement>(null);
 
   const cargarLibros = async () => {
     try {
       setCargando(true);
       const data = await libroService.obtenerTodos();
-      setLibros(data);
+      const ordenados = ordenarLibros(data);
+      setLibros(ordenados);
+
+      const filtrados = filtrarLibros(ordenados, {
+        busqueda: busquedaDebounced,
+        generos: generosSeleccionados,
+        formatos: formatosSeleccionados,
+      });
+      const nuevoTotalPaginas = Math.max(1, Math.ceil(filtrados.length / LIBROS_POR_PAGINA));
+      setPaginaActual((prev) => Math.min(prev, nuevoTotalPaginas));
     } catch (error) {
       console.error('Error al conectar con la API:', error);
     } finally {
@@ -33,15 +75,21 @@ function App() {
 
   useEffect(() => {
     cargarLibros();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
+    if (busqueda === busquedaDebounced) {
+      return;
+    }
+
     const timer = window.setTimeout(() => {
       setBusquedaDebounced(busqueda);
+      setPaginaActual(1);
     }, 180);
 
     return () => window.clearTimeout(timer);
-  }, [busqueda]);
+  }, [busqueda, busquedaDebounced]);
 
   const autoresExistentes = useMemo(
     () =>
@@ -72,6 +120,30 @@ function App() {
     [generosExistentes]
   );
 
+  const aniosDisponibles = useMemo(() => {
+    const anios = new Set<number>([anioActualSistema]);
+    for (const libro of libros) {
+      const anio = extraerAnio(libro.anioLectura);
+      if (anio !== null) {
+        anios.add(anio);
+      }
+    }
+    return Array.from(anios).sort((a, b) => b - a);
+  }, [libros, anioActualSistema]);
+
+  const anioContadorActivo = aniosDisponibles.includes(anioSeleccionado)
+    ? anioSeleccionado
+    : anioActualSistema;
+
+  const estadisticasAnio = useMemo(() => {
+    const librosDelAnio = libros.filter(
+      (libro) => extraerAnio(libro.anioLectura) === anioContadorActivo
+    );
+    const registrados = librosDelAnio.length;
+    const terminados = librosDelAnio.filter((libro) => libro.finalizado).length;
+    return { registrados, terminados };
+  }, [libros, anioContadorActivo]);
+
   const librosFiltrados = useMemo(
     () =>
       filtrarLibros(libros, {
@@ -80,6 +152,19 @@ function App() {
         formatos: formatosSeleccionados,
       }),
     [libros, busquedaDebounced, generosSeleccionados, formatosSeleccionados]
+  );
+
+  const totalPaginas = Math.max(1, Math.ceil(librosFiltrados.length / LIBROS_POR_PAGINA));
+  const paginaSegura = Math.min(paginaActual, totalPaginas);
+
+  const librosPaginados = useMemo(() => {
+    const inicio = (paginaSegura - 1) * LIBROS_POR_PAGINA;
+    return librosFiltrados.slice(inicio, inicio + LIBROS_POR_PAGINA);
+  }, [librosFiltrados, paginaSegura]);
+
+  const itemsPaginacion = useMemo(
+    () => obtenerItemsPaginacion(paginaSegura, totalPaginas),
+    [paginaSegura, totalPaginas]
   );
 
   const hayFiltrosActivos =
@@ -91,6 +176,7 @@ function App() {
     setGenerosSeleccionados((prev) =>
       prev.includes(genero) ? prev.filter((item) => item !== genero) : [...prev, genero]
     );
+    setPaginaActual(1);
   };
 
   const toggleFormato = (formato: string) => {
@@ -98,6 +184,7 @@ function App() {
     setFormatosSeleccionados((prev) =>
       prev.includes(valor) ? prev.filter((item) => item !== valor) : [...prev, valor]
     );
+    setPaginaActual(1);
   };
 
   const limpiarTodosLosFiltros = () => {
@@ -106,6 +193,17 @@ function App() {
     setGenerosSeleccionados([]);
     setFormatosSeleccionados([]);
     setDesplegableAbierto(null);
+    setPaginaActual(1);
+  };
+
+  const cambiarPagina = (nuevaPagina: number) => {
+    const destino = Math.max(1, Math.min(nuevaPagina, totalPaginas));
+    if (destino === paginaSegura) {
+      return;
+    }
+    setPaginaActual(destino);
+    const top = Math.max(0, (listadoRef.current?.offsetTop ?? 0) - 20);
+    window.scrollTo({ top, behavior: 'smooth' });
   };
 
   const cerrarDesplegable = useCallback(() => {
@@ -132,7 +230,7 @@ function App() {
         </div>
       </header>
 
-      <main className="bitacora-main">
+      <main className="bitacora-main" ref={listadoRef}>
         <div className="action-area">
           <div className="search-input-wrapper">
             <input
@@ -151,6 +249,7 @@ function App() {
                 onClick={() => {
                   setBusqueda('');
                   setBusquedaDebounced('');
+                  setPaginaActual(1);
                 }}
               >
                 ×
@@ -168,7 +267,10 @@ function App() {
             }
             onCerrar={cerrarDesplegable}
             onToggleOpcion={toggleGenero}
-            onLimpiar={() => setGenerosSeleccionados([])}
+            onLimpiar={() => {
+              setGenerosSeleccionados([]);
+              setPaginaActual(1);
+            }}
             mensajeVacio="Sin géneros registrados"
           />
 
@@ -182,7 +284,10 @@ function App() {
             }
             onCerrar={cerrarDesplegable}
             onToggleOpcion={toggleFormato}
-            onLimpiar={() => setFormatosSeleccionados([])}
+            onLimpiar={() => {
+              setFormatosSeleccionados([]);
+              setPaginaActual(1);
+            }}
           />
 
           <button
@@ -199,9 +304,36 @@ function App() {
 
         {!cargando && libros.length > 0 && (
           <p className="contador-libros">
-            {hayFiltrosActivos
-              ? `Mostrando ${librosFiltrados.length} de ${libros.length} ${libros.length === 1 ? 'libro registrado' : 'libros registrados'}`
-              : `${libros.length} ${libros.length === 1 ? 'libro registrado' : 'libros registrados'} `}
+            <span>En </span>
+            <span className="anio-selector-wrapper">
+              <select
+                className="anio-selector-inline"
+                aria-label="Seleccionar año para estadísticas"
+                value={anioContadorActivo}
+                onChange={(e) => setAnioSeleccionado(Number(e.target.value))}
+              >
+                {aniosDisponibles.map((anio) => (
+                  <option key={anio} value={anio}>
+                    {anio}
+                  </option>
+                ))}
+              </select>
+              <span className="anio-selector-caret" aria-hidden="true">
+                ▾
+              </span>
+            </span>
+            <span>
+              {`: ${estadisticasAnio.registrados} ${
+                estadisticasAnio.registrados === 1 ? 'libro registrado' : 'libros registrados'
+              } 🖋 · ${estadisticasAnio.terminados} ${
+                estadisticasAnio.terminados === 1 ? 'terminado' : 'terminados'
+              } 🗸`}
+              {hayFiltrosActivos
+                ? ` · ${librosFiltrados.length} ${
+                    librosFiltrados.length === 1 ? 'coincidencia' : 'coincidencias'
+                  }`
+                : ''}
+            </span>
           </p>
         )}
 
@@ -224,33 +356,85 @@ function App() {
             </button>
           </div>
         ) : (
-          <div className="libros-list">
-            {librosFiltrados.map((libro) => (
-              <div key={libro.idLibro} className="libro-card">
-                <div className="card-info">
-                  <h3 className="libro-titulo">{libro.titulo}</h3>
-                  <p className="libro-meta">
-                    {libro.autor?.nombre} •{' '}
-                    <span className="libro-anio">{libro.anioLectura?.split('-')[0]}</span>
-                  </p>
-                </div>
+          <>
+            <div className="libros-list">
+              {librosPaginados.map((libro) => (
+                <div key={libro.idLibro} className="libro-card">
+                  <div className="card-info">
+                    <h3 className="libro-titulo">{libro.titulo}</h3>
+                    <p className="libro-meta">
+                      {libro.autor?.nombre} •{' '}
+                      <span className="libro-anio">{libro.anioLectura?.split('-')[0]}</span>
+                    </p>
+                  </div>
 
-                <div className="card-actions">
-                  <div className="stars-display">{renderizarEstrellas(libro.estrellas)}</div>
+                  <div className="card-actions">
+                    <div className="stars-display">{renderizarEstrellas(libro.estrellas)}</div>
+                    <button
+                      type="button"
+                      className="btn-ver-mas"
+                      onClick={() => {
+                        setLibroSeleccionado(libro);
+                        setMostrarModal(true);
+                      }}
+                    >
+                      <LibroIcono size={16} /> Ver más
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {librosFiltrados.length > LIBROS_POR_PAGINA && (
+              <nav className="paginacion-container" aria-label="Paginación de libros">
+                <div className="paginacion-controles">
                   <button
                     type="button"
-                    className="btn-ver-mas"
-                    onClick={() => {
-                      setLibroSeleccionado(libro);
-                      setMostrarModal(true);
-                    }}
+                    className="btn-paginacion"
+                    onClick={() => cambiarPagina(paginaSegura - 1)}
+                    disabled={paginaSegura <= 1}
                   >
-                    <LibroIcono size={16} /> Ver más
+                    ‹ Anterior
+                  </button>
+
+                  <div className="paginacion-numeros">
+                    {itemsPaginacion.map((item) =>
+                      typeof item === 'number' ? (
+                        <button
+                          key={item}
+                          type="button"
+                          className={`btn-paginacion btn-paginacion-numero ${
+                            item === paginaSegura ? 'activa' : ''
+                          }`}
+                          aria-current={item === paginaSegura ? 'page' : undefined}
+                          onClick={() => cambiarPagina(item)}
+                        >
+                          {item}
+                        </button>
+                      ) : (
+                        <span key={item} className="paginacion-ellipsis" aria-hidden="true">
+                          …
+                        </span>
+                      )
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn-paginacion"
+                    onClick={() => cambiarPagina(paginaSegura + 1)}
+                    disabled={paginaSegura >= totalPaginas}
+                  >
+                    Siguiente ›
                   </button>
                 </div>
-              </div>
-            ))}
-          </div>
+
+                <p className="paginacion-info">
+                  Página {paginaSegura} de {totalPaginas}
+                </p>
+              </nav>
+            )}
+          </>
         )}
       </main>
 

@@ -292,6 +292,61 @@ body {
   margin-bottom: 30px;
 }
 
+.anio-selector-wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  border-bottom: 1px dashed rgba(92, 61, 30, 0.45);
+  transition: border-color 0.15s ease;
+}
+
+.anio-selector-wrapper:hover,
+.anio-selector-wrapper:focus-within {
+  border-bottom-color: #5C3D1E;
+}
+
+.anio-selector-inline {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0 14px 0 1px;
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  font-style: inherit;
+  font-weight: 700;
+  color: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  outline: none;
+}
+
+.anio-selector-inline option {
+  background-color: #FDF6E3;
+  color: #3D2B1F;
+  font-style: normal;
+}
+
+.anio-selector-caret {
+  position: absolute;
+  right: 1px;
+  top: 50%;
+  transform: translateY(-48%);
+  font-size: 0.72em;
+  font-style: normal;
+  color: #5C3D1E;
+  opacity: 0.65;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.anio-selector-wrapper:hover .anio-selector-caret,
+.anio-selector-wrapper:focus-within .anio-selector-caret {
+  opacity: 1;
+}
+
 
 .libros-list {
   display: flex;
@@ -369,4 +424,87 @@ body {
   padding: 40px;
   color: #5C3D1E;
   font-style: italic;
+}
+
+.paginacion-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.paginacion-controles {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.paginacion-numeros {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-paginacion {
+  background-color: #FDF6E3;
+  color: #5C3D1E;
+  border: 2px solid #5C3D1E;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.92rem;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 2px 2px 0px #5C3D1E;
+  transition: background-color 0.12s ease, transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.btn-paginacion:hover:not(:disabled) {
+  background-color: #F5E6C8;
+}
+
+.btn-paginacion:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px #5C3D1E;
+}
+
+.btn-paginacion:disabled {
+  background-color: #F5E6C8;
+  color: #A6967A;
+  border-color: #C7B698;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.btn-paginacion-numero {
+  min-width: 38px;
+  padding: 6px 10px;
+  text-align: center;
+}
+
+.btn-paginacion-numero.activa {
+  background-color: #8B6914;
+  color: #FDF6E3;
+  border-color: #5C3D1E;
+}
+
+.btn-paginacion-numero.activa:hover {
+  background-color: #725510;
+}
+
+.paginacion-ellipsis {
+  color: #5C3D1E;
+  padding: 0 4px;
+  font-weight: bold;
+  user-select: none;
+}
+
+.paginacion-info {
+  margin: 0;
+  font-style: italic;
+  color: #5C3D1E;
+  font-size: 0.9rem;
 }

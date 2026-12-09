@@ -24,6 +24,40 @@ export function normalizarTexto(texto: string): string {
     .toLowerCase();
 }
 
+export function extraerAnio(anioLectura?: string | null): number | null {
+  if (!anioLectura) {
+    return null;
+  }
+  const match = /^(\d{4})/.exec(anioLectura.trim());
+  if (!match) {
+    return null;
+  }
+  const anio = Number(match[1]);
+  return Number.isFinite(anio) ? anio : null;
+}
+
+export function ordenarLibros(libros: Libro[]): Libro[] {
+  return [...libros].sort((a, b) => {
+    const anioA = extraerAnio(a.anioLectura);
+    const anioB = extraerAnio(b.anioLectura);
+
+    if (anioA !== anioB) {
+      if (anioA === null) return 1;
+      if (anioB === null) return -1;
+      return anioB - anioA;
+    }
+
+    const cmpTitulo = (a.titulo ?? '').localeCompare(b.titulo ?? '', 'es', {
+      sensitivity: 'base',
+    });
+    if (cmpTitulo !== 0) {
+      return cmpTitulo;
+    }
+
+    return (a.idLibro ?? 0) - (b.idLibro ?? 0);
+  });
+}
+
 export function filtrarLibros(libros: Libro[], criterios: CriteriosFiltroLibros): Libro[] {
   const tokens = normalizarTexto(criterios.busqueda.trim())
     .split(/\s+/)

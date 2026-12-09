@@ -1,6 +1,9 @@
 package com.bitacora.libros.service;
 
+import java.text.Collator;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 
@@ -67,7 +70,23 @@ public class LibroServiceImpl implements LibroService {
 
     @Override
     public List<Libro> obtenerTodosLosLibros() {
-        return libroRepository.findAllByOrderByTituloAsc();
+        Collator collator = Collator.getInstance(Locale.forLanguageTag("es"));
+        collator.setStrength(Collator.PRIMARY);
+
+        Comparator<Libro> comparador = Comparator
+                .comparing(
+                        (Libro l) -> l.getAnioLectura() != null ? l.getAnioLectura().getYear() : null,
+                        Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(
+                        l -> l.getTitulo() != null ? l.getTitulo() : "",
+                        collator)
+                .thenComparing(
+                        Libro::getIdLibro,
+                        Comparator.nullsLast(Comparator.naturalOrder()));
+
+        return libroRepository.findAllOrdenadosPorAnioDescYTituloAsc().stream()
+                .sorted(comparador)
+                .toList();
     }
 
     @Override
