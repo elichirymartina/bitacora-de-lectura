@@ -16,17 +16,21 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.bitacora.libros.dto.LibroDTO;
 import com.bitacora.libros.entities.Libro;
+import com.bitacora.libros.service.LibroBackupService;
+import com.bitacora.libros.service.LibroBackupService.BackupResult;
 import com.bitacora.libros.service.LibroService;
 
 @RestController
 @RequestMapping("/api/libros")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = "http://localhost:5174")
 public class LibroController {
 
     private final LibroService libroService;
+    private final LibroBackupService libroBackupService;
 
-    public LibroController(LibroService libroService) {
+    public LibroController(LibroService libroService, LibroBackupService libroBackupService) {
         this.libroService = libroService;
+        this.libroBackupService = libroBackupService;
     }
 
     @PostMapping
@@ -51,5 +55,14 @@ public class LibroController {
     public ResponseEntity<Libro> actualizarLibro(@PathVariable Long id, @RequestBody LibroDTO libroDTO) {
     Libro libroActualizado = libroService.actualizarLibro(id, libroDTO);
     return ResponseEntity.ok(libroActualizado);
+    }
+
+    @PostMapping("/backup")
+    public ResponseEntity<BackupResult> generarBackupManual() {
+        BackupResult resultado = libroBackupService.generarBackup();
+        if (resultado.error()) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(resultado);
+        }
+        return ResponseEntity.ok(resultado);
     }
 }

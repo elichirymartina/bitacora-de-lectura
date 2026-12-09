@@ -1,6 +1,6 @@
 import type { Libro, LibroFormPayload } from "../types/libro";
 
-const API_URL = 'http://localhost:8080/api/libros';
+const API_URL = 'http://localhost:8081/api/libros';
 
 export const libroService = {
   async obtenerTodos(): Promise<Libro[]> {

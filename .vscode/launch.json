@@ -1,0 +1,14 @@
+{
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Spring Boot-LibrosApplication<com.bitacora-libros>",
+            "request": "launch",
+            "cwd": "${workspaceFolder}",
+            "mainClass": "com.bitacora.libros.LibrosApplication",
+            "projectName": "com.bitacora-libros",
+            "args": "",
+            "envFile": "${workspaceFolder}/.env"
+        }
+    ]
+}
