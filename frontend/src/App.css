@@ -288,8 +288,8 @@ body {
   text-align: center;
   font-style: italic;
   color: #5C3D1E;
-  font-size: 0.95rem;
-  margin-bottom: 30px;
+  font-size: 1.12rem;
+  margin-bottom: 28px;
 }
 
 .anio-selector-wrapper {
@@ -362,13 +362,20 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 20px;
   box-shadow: 4px 4px 0px rgba(92, 61, 30, 0.15);
+}
+
+.card-info {
+  flex: 1;
+  min-width: 0;
 }
 
 .libro-titulo {
   margin: 0 0 4px 0;
   font-size: 1.3rem;
   color: #3D2B1F;
+  overflow-wrap: break-word;
 }
 
 .libro-meta {
@@ -386,6 +393,12 @@ body {
   display: flex;
   align-items: center;
   gap: 20px;
+  flex-shrink: 0;
+}
+
+.stars-display {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .estrella-lista {
@@ -413,10 +426,25 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-ver-mas:hover {
   background-color: #EADCBF;
+}
+
+@media (max-width: 600px) {
+  .libro-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .card-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 
 .empty-state {

@@ -121,12 +121,21 @@
   margin-top: 20px;
 }
 
+.checkbox-label input[type="checkbox"] {
+  accent-color: #8B6914;
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  margin: 0;
+  flex-shrink: 0;
+}
+
 
 .quote-outer-container {
   position: relative;
   background-color: #F5E6C8;
   border-radius: 8px;
-  padding: 10px 40px;
+  padding: 18px 48px;
   border: 1px solid #D4A76A;
 }
 
@@ -137,16 +146,17 @@
   color: #D4A76A;
   line-height: 1;
   user-select: none;
+  pointer-events: none;
 }
 
 .quote-mark.open {
-  top: -5px;
-  left: 10px;
+  top: 6px;
+  left: 14px;
 }
 
 .quote-mark.close {
-  bottom: -25px;
-  right: 10px;
+  bottom: -16px;
+  right: 14px;
 }
 
 .textarea-quote {
@@ -154,9 +164,11 @@
   background: none;
   border: none;
   resize: vertical;
-  height: 50px;
+  min-height: 56px;
+  height: 56px;
   padding: 0;
   font-style: italic;
+  line-height: 1.45;
 }
 
 .textarea-quote:focus {
